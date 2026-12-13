@@ -6,6 +6,7 @@ import {ExportTheme} from './export-theme';
 import FontPicker from './font-picker';
 import Grayscale from './grayscale';
 import ImmediateModify from './immediate-modify';
+import KdeSync, {KdeLocked, KdeStatus} from './kde-sync';
 import Mode from './mode';
 import ResetButton from './reset-button';
 import Scheme from './scheme';
@@ -26,6 +27,9 @@ export {
     FontPicker,
     Grayscale,
     ImmediateModify,
+    KdeLocked,
+    KdeStatus,
+    KdeSync,
     Mode,
     ResetButton,
     Scheme,

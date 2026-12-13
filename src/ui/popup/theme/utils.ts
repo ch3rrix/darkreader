@@ -4,6 +4,7 @@ import {isURLInList} from '../../../utils/url';
 interface ThemePresets {
     theme: Theme;
     change: (config: Partial<Theme>) => void;
+    isGlobal: boolean;
 }
 
 export function getCurrentThemePreset(props: ViewProps): ThemePresets {
@@ -50,5 +51,6 @@ export function getCurrentThemePreset(props: ViewProps): ThemePresets {
     return {
         theme,
         change: setTheme,
+        isGlobal: !custom && !preset,
     };
 }

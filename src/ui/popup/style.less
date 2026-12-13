@@ -411,6 +411,23 @@ html:not(.mobile):not(.preview) body.ext-tall {
 
 @import "./body/style";
 
+.kde-locked {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.kde-status {
+    color: @color-fore;
+    font-size: @size-text-small;
+    margin: @indent-small 0 0;
+    opacity: 0.8;
+
+    &--error {
+        color: @color-error;
+        opacity: 1;
+    }
+}
+
 /* @plus-start */
 @import "../../plus/popup/plus-body.less";
 /* @plus-end */

@@ -4,6 +4,7 @@ import type {ExtWrapper, Theme} from '../../../../definitions';
 import {getLocalMessage} from '../../../../utils/locales';
 import {isURLInList} from '../../../../utils/url';
 import {UpDown} from '../../../controls';
+import {KdeLocked} from '../../theme/controls';
 import CustomSettingsToggle from '../custom-settings-toggle';
 
 import ModeToggle from './mode-toggle';
@@ -71,7 +72,9 @@ export default function FilterSettings({data, actions}: ExtWrapper, ...children:
 
     return (
         <section class="filter-settings">
-            <ModeToggle mode={theme.mode} onChange={(mode) => setConfig({mode})} />
+            <KdeLocked locked={data.settings.kdeSync && !custom}>
+                <ModeToggle mode={theme.mode} onChange={(mode) => setConfig({mode})} />
+            </KdeLocked>
             {brightness}
             {contrast}
             {sepia}

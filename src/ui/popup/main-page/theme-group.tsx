@@ -2,12 +2,12 @@ import {m} from 'malevic';
 
 import type {Theme, ViewProps} from '../../../definitions';
 import {Button} from '../../controls';
-import {Brightness, Contrast, Scheme, Mode} from '../theme/controls';
+import {Brightness, Contrast, KdeLocked, Scheme, Mode} from '../theme/controls';
 import ThemePresetPicker from '../theme/preset-picker';
 import {getCurrentThemePreset} from '../theme/utils';
 
-function ThemeControls(props: {theme: Theme; onChange: (theme: Partial<Theme>) => void}) {
-    const {theme, onChange} = props;
+function ThemeControls(props: {theme: Theme; onChange: (theme: Partial<Theme>) => void; kdeLocked: boolean}) {
+    const {theme, onChange, kdeLocked} = props;
     return (
         <section class="m-section m-theme-controls">
             <Brightness
@@ -18,10 +18,12 @@ function ThemeControls(props: {theme: Theme; onChange: (theme: Partial<Theme>) =
                 value={theme.contrast}
                 onChange={(v) => onChange({contrast: v})}
             />
-            <Scheme
-                isDark={theme.mode === 1}
-                onChange={(isDark) => onChange({mode: isDark ? 1 : 0})}
-            />
+            <KdeLocked locked={kdeLocked}>
+                <Scheme
+                    isDark={theme.mode === 1}
+                    onChange={(isDark) => onChange({mode: isDark ? 1 : 0})}
+                />
+            </KdeLocked>
             <Mode
                 mode={theme.engine}
                 onChange={(mode) => onChange({engine: mode})}
@@ -42,6 +44,7 @@ export default function ThemeGroup(props: ViewProps & {onThemeNavClick: () => vo
                 <ThemeControls
                     theme={preset.theme}
                     onChange={preset.change}
+                    kdeLocked={props.data.settings.kdeSync && preset.isGlobal}
                 />
                 <Button class="theme-group__more-button" onclick={props.onThemeNavClick}>
                     See all options

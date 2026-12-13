@@ -7,9 +7,12 @@ import {isURLInList} from '../../../../utils/url';
 import {Button, Toggle} from '../../../controls';
 import {SettingsIcon} from '../../../icons';
 import {openExtensionPage} from '../../../utils';
+import {KdeStatus} from '../../theme/controls';
 import CustomSettingsToggle from '../custom-settings-toggle';
 import EngineSwitch from '../engine-switch';
 import FontSettings from '../font-settings';
+
+declare const __CHROMIUM_MV3__: boolean;
 
 async function openSettings() {
     await openExtensionPage('options');
@@ -53,6 +56,20 @@ export default function MoreSettings({data, actions, fonts}: ExtWrapper & {fonts
                     </p>
                 )}
             </div>
+            {__CHROMIUM_MV3__ ? (
+                <div class="more-settings__section">
+                    <Toggle
+                        checked={data.settings.kdeSync}
+                        labelOn="KDE colors"
+                        labelOff="Own colors"
+                        onChange={(checked) => actions.changeSettings({kdeSync: checked})}
+                    />
+                    <p class="more-settings__description">
+                        Take background, text, selection and light/dark mode from the Plasma color scheme
+                    </p>
+                    <KdeStatus enabled={data.settings.kdeSync} status={data.kde} />
+                </div>
+            ) : null}
             {isFirefox ? (
                 <div class="more-settings__section">
                     <Toggle

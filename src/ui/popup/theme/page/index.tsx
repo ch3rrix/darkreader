@@ -14,6 +14,8 @@ import {
     FontPicker,
     Grayscale,
     ImmediateModify,
+    KdeLocked,
+    KdeSync,
     Mode,
     ResetButton,
     Scheme,
@@ -35,7 +37,7 @@ interface ThemeGroupProps {
     change: (theme: Partial<Theme>) => void;
 }
 
-function MainGroup({theme, change}: ThemeGroupProps) {
+function MainGroup({theme, change, kdeLocked}: ThemeGroupProps & {kdeLocked: boolean}) {
     return (
         <Array>
             <Brightness
@@ -54,10 +56,12 @@ function MainGroup({theme, change}: ThemeGroupProps) {
                 value={theme.grayscale}
                 onChange={(v) => change({grayscale: v})}
             />
-            <Scheme
-                isDark={theme.mode === 1}
-                onChange={(isDark) => change({mode: isDark ? 1 : 0})}
-            />
+            <KdeLocked locked={kdeLocked}>
+                <Scheme
+                    isDark={theme.mode === 1}
+                    onChange={(isDark) => change({mode: isDark ? 1 : 0})}
+                />
+            </KdeLocked>
             <Mode
                 mode={theme.engine}
                 onChange={(mode) => change({engine: mode})}
@@ -68,9 +72,23 @@ function MainGroup({theme, change}: ThemeGroupProps) {
 
 interface ColorsGroupProps extends ThemeGroupProps {
     colorSchemes: ParsedColorSchemeConfig;
+    viewProps: ViewProps;
+    kdeLocked: boolean;
 }
 
-function ColorsGroup({theme, change, colorSchemes}: ColorsGroupProps) {
+function ColorsGroup({theme, change, colorSchemes, viewProps, kdeLocked}: ColorsGroupProps) {
+    const {settings, kde} = viewProps.data;
+    const kdeSync = (
+        <KdeSync
+            enabled={settings.kdeSync}
+            status={kde}
+            onChange={(enabled) => viewProps.actions.changeSettings({kdeSync: enabled})}
+        />
+    );
+    if (kdeLocked) {
+        return kdeSync;
+    }
+
     const isDarkScheme = theme.mode === 1;
     const csProp: keyof Theme = isDarkScheme ? 'darkColorScheme' : 'lightColorScheme';
     const bgProp: keyof Theme = isDarkScheme ? 'darkSchemeBackgroundColor' : 'lightSchemeBackgroundColor';
@@ -93,6 +111,7 @@ function ColorsGroup({theme, change, colorSchemes}: ColorsGroupProps) {
 
     return (
         <Array>
+            {kdeSync}
             <BackgroundColor
                 value={theme[bgProp] === 'auto' ? defaultSchemeColors.background : theme[bgProp]}
                 onChange={(v) => change({[bgProp]: v, ...defaultMatrixValues, [csProp]: 'Default'})}
@@ -168,17 +187,18 @@ function FontGroup({theme, fonts, viewProps, change}: FontGroupsProps) {
 }
 
 export default function ThemePage(props: ViewProps) {
-    const {theme, change} = getCurrentThemePreset(props);
+    const {theme, change, isGlobal} = getCurrentThemePreset(props);
+    const kdeLocked = props.data.settings.kdeSync && isGlobal;
 
     return (
         <section class="m-section theme-page">
             <ThemePresetPicker {...props} />
             <Collapsible>
                 <Collapsible.Group id="main" label="Brightness, contrast, mode">
-                    <MainGroup theme={theme} change={change} />
+                    <MainGroup theme={theme} change={change} kdeLocked={kdeLocked} />
                 </Collapsible.Group>
                 <Collapsible.Group id="colors" label="Colors">
-                    <ColorsGroup theme={theme} change={change} colorSchemes={props.data.colorScheme} />
+                    <ColorsGroup theme={theme} change={change} colorSchemes={props.data.colorScheme} viewProps={props} kdeLocked={kdeLocked} />
                 </Collapsible.Group>
                 <Collapsible.Group id="font" label="Font & more">
                     <FontGroup theme={theme} fonts={props.fonts!} viewProps={props} change={change} />
