@@ -184,6 +184,7 @@ export function validateSettings(settings: Partial<UserSettings>): SettingValida
     validateProperty(settings, 'enableForProtectedPages', isBoolean, DEFAULT_SETTINGS);
     validateProperty(settings, 'enableContextMenus', isBoolean, DEFAULT_SETTINGS);
     validateProperty(settings, 'detectDarkTheme', isBoolean, DEFAULT_SETTINGS);
+    validateProperty(settings, 'kdeSync', isBoolean, DEFAULT_SETTINGS);
 
     return {errors, settings};
 }

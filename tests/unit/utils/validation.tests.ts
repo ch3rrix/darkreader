@@ -122,6 +122,7 @@ test('Settings Validation', () => {
         enableForProtectedPages: 'ok',
         enableContextMenus: 'yes',
         detectDarkTheme: 'no',
+        kdeSync: 'maybe',
     };
     validation = validateSettings(wonkySet as any);
     expect(validation.errors.length).toBeGreaterThan(0);
@@ -206,9 +207,21 @@ test('Settings Validation', () => {
         enableForProtectedPages: true,
         enableContextMenus: true,
         detectDarkTheme: true,
+        kdeSync: true,
     };
     const validSetCopy = JSON.parse(JSON.stringify(validSet));
     validation = validateSettings(validSet);
     expect(validation.errors).toEqual([]);
     expect(validSet).toEqual(validSetCopy);
+});
+
+test('kdeSync setting validation', () => {
+    const bad = {...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), kdeSync: 'yes'};
+    const badValidation = validateSettings(bad);
+    expect(badValidation.errors.length).toBe(1);
+    expect(bad.kdeSync).toBe(false);
+
+    const good = {...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), kdeSync: true};
+    expect(validateSettings(good).errors).toEqual([]);
+    expect(good.kdeSync).toBe(true);
 });

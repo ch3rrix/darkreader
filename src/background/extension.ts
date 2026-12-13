@@ -431,6 +431,7 @@ export class Extension {
             forcedScheme: Extension.autoState === 'scheme-dark' ? 'dark' : Extension.autoState === 'scheme-light' ? 'light' : null,
             activeTab,
             uiHighlights,
+            kde: {connected: false, error: null},
         };
     }
 

@@ -17,6 +17,7 @@ export interface ExtensionData {
     forcedScheme: 'dark' | 'light' | null;
     activeTab: TabInfo;
     uiHighlights: string[];
+    kde: KdeSyncStatus;
 }
 
 export type DevFixType = 'detector' | 'dynamic' | 'filter' | 'static';
@@ -116,6 +117,7 @@ export interface UserSettings {
     enableForProtectedPages: boolean;
     enableContextMenus: boolean;
     detectDarkTheme: boolean;
+    kdeSync: boolean;
 }
 
 export interface TimeSettings {
