@@ -261,3 +261,24 @@ export interface News {
 
 // These values need to match those in Manifest
 export type Command = 'toggle' | 'addSite' | 'switchEngine';
+
+export interface KdeColorSet {
+    bg: string;
+    fg: string;
+}
+
+export interface KdeColors {
+    view: KdeColorSet;
+    window: KdeColorSet;
+    selection: KdeColorSet;
+    button: KdeColorSet;
+}
+
+export type KdeHostMessage =
+    | {type: 'colors'; colors: KdeColors}
+    | {type: 'error'; message: string};
+
+export interface KdeSyncStatus {
+    connected: boolean;
+    error: string | null;
+}
