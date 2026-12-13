@@ -5,10 +5,13 @@ Reads the active KDE Plasma color scheme from kdeglobals and sends it to the
 extension. Standard library only.
 """
 
+import json
 import os
 import re
-
-INI = dict  # section name -> {key: value}
+import struct
+import sys
+import threading
+import time
 
 _KEY_FLAGS = re.compile(r"\[\$[a-z]+\]")
 _HEX = re.compile(r"^#([0-9a-fA-F]{6})$")
@@ -110,3 +113,82 @@ def read_scheme(ini):
         "selection": selection,
         "button": with_fallback("Button", view),
     }
+
+
+POLL_SECONDS = 1.0
+NOT_FOUND = "kdeglobals not found"
+
+
+def encode_message(obj):
+    """Chrome native messaging frame: 4-byte little-endian length + UTF-8 JSON."""
+    data = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return struct.pack("<I", len(data)) + data
+
+
+def _stamp(paths):
+    stamp = []
+    for path in paths:
+        try:
+            st = os.stat(path)
+            stamp.append((st.st_mtime_ns, st.st_size, st.st_ino))
+        except OSError:
+            stamp.append(None)
+    return tuple(stamp)
+
+
+class Watcher:
+    """Turns kdeglobals into messages, only when the result changes."""
+
+    def __init__(self, paths, read=load_kdeglobals):
+        self.paths = paths
+        self.read = read
+        self.stamp = object()  # never equal to a real stamp: first poll always reads
+        self.last = None
+
+    def poll(self):
+        stamp = _stamp(self.paths)
+        if stamp == self.stamp:
+            return None
+        try:
+            ini = self.read(self.paths)
+        except Exception:  # file caught mid-write: try again next tick
+            return None
+        self.stamp = stamp
+        if ini is None:
+            msg = {"type": "error", "message": NOT_FOUND}
+        else:
+            scheme = read_scheme(ini)
+            if "error" in scheme:
+                msg = {"type": "error", "message": scheme["error"]}
+            else:
+                msg = {"type": "colors", "colors": scheme}
+        if msg == self.last:
+            return None
+        self.last = msg
+        return msg
+
+
+def _exit_on_stdin_eof():
+    stdin = sys.stdin.buffer
+    while stdin.read(4096):
+        pass  # the extension never sends anything we need
+    os._exit(0)
+
+
+def main():
+    threading.Thread(target=_exit_on_stdin_eof, daemon=True).start()
+    out = sys.stdout.buffer
+    watcher = Watcher(kdeglobals_layers(os.environ))
+    while True:
+        msg = watcher.poll()
+        if msg is not None:
+            try:
+                out.write(encode_message(msg))
+                out.flush()
+            except (BrokenPipeError, OSError):
+                os._exit(0)
+        time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    main()
