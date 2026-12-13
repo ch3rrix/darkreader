@@ -61,6 +61,8 @@ Layers are merged like KDE does: `/etc/xdg/kdeglobals`, then
   `manifest.json`.
 - **"KDE helper: kdeglobals not found"**: not a Plasma session, or `XDG_CONFIG_HOME`
   points elsewhere.
+- **"KDE helper: cannot read kdeglobals: …"**: none of the kdeglobals files could be read
+  (permissions). Fix the permissions; the helper picks the file up again within a second.
 
 ## Uninstall
 

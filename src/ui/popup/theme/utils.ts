@@ -1,4 +1,5 @@
 import type {Theme, ViewProps} from '../../../definitions';
+import {withForcedScheme} from '../../../utils/kde-colors';
 import {isURLInList} from '../../../utils/url';
 
 interface ThemePresets {
@@ -14,15 +15,12 @@ export function getCurrentThemePreset(props: ViewProps): ThemePresets {
     const preset = custom ? null : props.data.settings.presets.find(
         ({urls}) => isURLInList(props.data.activeTab.url, urls)
     );
-    let theme = custom ?
-        custom.theme :
-        preset ?
-            preset.theme :
-            props.data.settings.theme;
-    if (props.data.forcedScheme) {
-        const mode = props.data.forcedScheme === 'dark' ? 1 : 0;
-        theme = {...theme, mode};
-    }
+    const isGlobal = !custom && !preset;
+    const theme = withForcedScheme(
+        custom ? custom.theme : preset ? preset.theme : props.data.settings.theme,
+        props.data.forcedScheme,
+        props.data.settings.kdeSync && isGlobal,
+    );
 
     function setTheme(config: Partial<Theme>) {
         if (custom) {
@@ -51,6 +49,6 @@ export function getCurrentThemePreset(props: ViewProps): ThemePresets {
     return {
         theme,
         change: setTheme,
-        isGlobal: !custom && !preset,
+        isGlobal,
     };
 }

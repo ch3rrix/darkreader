@@ -56,17 +56,28 @@ def kdeglobals_layers(env):
 
 
 def load_kdeglobals(paths):
-    """Read and merge the existing layers; None if none of them exists."""
+    """Read and merge the existing layers.
+
+    Missing layers are skipped. Unreadable layers are skipped too, unless no
+    layer could be read at all: then the last error is raised. Returns None if
+    no layer exists.
+    """
     ini = {}
     found = False
+    error = None
     for path in paths:
         try:
-            with open(path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8", errors="replace") as f:
                 text = f.read()
         except FileNotFoundError:
             continue
+        except OSError as e:
+            error = e
+            continue
         found = True
         parse_ini(text, ini)
+    if not found and error is not None:
+        raise error
     return ini if found else None
 
 
@@ -144,6 +155,7 @@ class Watcher:
         self.read = read
         self.stamp = object()  # never equal to a real stamp: first poll always reads
         self.last = None
+        self.failures = 0
 
     def poll(self):
         stamp = _stamp(self.paths)
@@ -151,8 +163,15 @@ class Watcher:
             return None
         try:
             ini = self.read(self.paths)
-        except Exception:  # file caught mid-write: try again next tick
-            return None
+        except Exception as e:
+            # The stamp is left as it is, so the files are read again next tick:
+            # a permission fix does not change mtime. One failure may be a file
+            # caught mid-write; a second one in a row is reported.
+            self.failures += 1
+            if self.failures < 2:
+                return None
+            return self._send({"type": "error", "message": "cannot read kdeglobals: %s" % e})
+        self.failures = 0
         self.stamp = stamp
         if ini is None:
             msg = {"type": "error", "message": NOT_FOUND}
@@ -162,6 +181,9 @@ class Watcher:
                 msg = {"type": "error", "message": scheme["error"]}
             else:
                 msg = {"type": "colors", "colors": scheme}
+        return self._send(msg)
+
+    def _send(self, msg):
         if msg == self.last:
             return None
         self.last = msg

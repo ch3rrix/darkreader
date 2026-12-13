@@ -7,6 +7,7 @@ import {createSVGFilterStylesheet, getSVGFilterMatrixValue, getSVGReverseFilterM
 import {ThemeEngine} from '../generators/theme-engines';
 import {AutomationMode} from '../utils/automation';
 import {debounce} from '../utils/debounce';
+import {withForcedScheme} from '../utils/kde-colors';
 import {isSystemDarkModeEnabled, runColorSchemeChangeDetector} from '../utils/media-query';
 import {MessageTypeBGtoCS} from '../utils/message';
 import {isFirefox} from '../utils/platform';
@@ -734,11 +735,9 @@ export class Extension {
         if (Extension.isExtensionSwitchedOn() && isURLEnabled(tabURL, settings, tabInfo) && !topFrameHasDarkTheme) {
             const custom = settings.customThemes.find(({url: urlList}) => isURLInList(tabURL, urlList));
             const preset = custom ? null : settings.presets.find(({urls}) => isURLInList(tabURL, urls));
-            let theme = custom ? custom.theme : preset ? preset.theme : settings.theme;
-            if (Extension.autoState === 'scheme-dark' || Extension.autoState === 'scheme-light') {
-                const mode = Extension.autoState === 'scheme-dark' ? 1 : 0;
-                theme = {...theme, mode};
-            }
+            const forcedScheme = Extension.autoState === 'scheme-dark' ? 'dark' : Extension.autoState === 'scheme-light' ? 'light' : null;
+            const kdeDriven = __CHROMIUM_MV3__ && settings.kdeSync && !custom && !preset;
+            const theme = withForcedScheme(custom ? custom.theme : preset ? preset.theme : settings.theme, forcedScheme, kdeDriven);
             const detectorHints = settings.detectDarkTheme ? getDetectorHintsFor(url, ConfigManager.DETECTOR_HINTS_RAW!, ConfigManager.DETECTOR_HINTS_INDEX!) : null;
             const detectDarkTheme = (
                 settings.detectDarkTheme &&

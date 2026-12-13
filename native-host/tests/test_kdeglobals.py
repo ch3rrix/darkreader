@@ -102,6 +102,35 @@ class LayerTests(unittest.TestCase):
             ini = load_kdeglobals([a, os.path.join(d, "missing"), b])
             self.assertEqual(ini["Colors:View"], {"BackgroundNormal": "3,3,3", "ForegroundNormal": "2,2,2"})
 
+    def test_unreadable_layer_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            locked = os.path.join(d, "locked")
+            good = os.path.join(d, "good")
+            with open(locked, "w") as f:
+                f.write("[Colors:View]\nBackgroundNormal=1,1,1\n")
+            os.chmod(locked, 0)
+            with open(good, "w") as f:
+                f.write("[Colors:View]\nBackgroundNormal=3,3,3\nForegroundNormal=2,2,2\n")
+            ini = load_kdeglobals([locked, good])
+            self.assertEqual(ini["Colors:View"]["BackgroundNormal"], "3,3,3")
+
+    def test_only_unreadable_layers_is_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            locked = os.path.join(d, "locked")
+            with open(locked, "w") as f:
+                f.write("[Colors:View]\n")
+            os.chmod(locked, 0)
+            with self.assertRaises(PermissionError):
+                load_kdeglobals([locked])
+
+    def test_non_utf8_bytes_are_tolerated(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "kdeglobals")
+            with open(path, "wb") as f:
+                f.write(b"[General]\nfont=Caf\xe9\n[Colors:View]\nBackgroundNormal=9,25,26\nForegroundNormal=239,255,255\n")
+            ini = load_kdeglobals([path])
+            self.assertEqual(read_scheme(ini)["view"]["bg"], "#09191a")
+
     def test_no_files_is_error(self):
         self.assertIsNone(load_kdeglobals(["/nonexistent/kdeglobals"]))
 

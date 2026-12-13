@@ -139,6 +139,54 @@ test('backs off and stops retrying when disabled', () => {
     expect(ports.length).toBe(5);
 });
 
+test('arms the retry alarm on the first disconnect', () => {
+    const {sync, ports, alarm} = setup();
+    sync.start();
+    ports[0].drop();
+    expect(alarm).toEqual([true]);
+});
+
+test('alarm retry while a short timer is pending connects once', () => {
+    const {sync, ports, timers} = setup();
+    sync.start();
+    ports[0].drop();
+    sync.retry();
+    expect(ports.length).toBe(2);
+    expect(timers[0].cleared).toBe(true);
+});
+
+test('clears a leftover retry alarm on the first message of a connection', () => {
+    const {sync, ports, alarm} = setup();
+    sync.start();
+    ports[0].send({type: 'colors', colors: DARK});
+    expect(alarm).toEqual([false]);
+    ports[0].send({type: 'colors', colors: DARK});
+    expect(alarm).toEqual([false]);
+});
+
+test('stop clears the retry alarm even if this instance never set it', () => {
+    const {sync, alarm} = setup();
+    sync.start();
+    sync.stop();
+    expect(alarm).toEqual([false]);
+});
+
+test('reports malformed colors without touching the theme', () => {
+    const {sync, ports, applied} = setup();
+    sync.start();
+    const broken = {type: 'colors', colors: {view: {bg: '#09191a', fg: '#efffff'}}} as unknown as KdeHostMessage;
+    ports[0].send(broken);
+    expect(applied).toEqual([]);
+    expect(sync.getStatus()).toEqual({connected: true, error: 'Unexpected message from the KDE helper'});
+});
+
+test('reports unknown message types', () => {
+    const {sync, ports} = setup();
+    sync.start();
+    ports[0].send({type: 'hello'} as unknown as KdeHostMessage);
+    expect(sync.getStatus()).toEqual({connected: true, error: 'Unexpected message from the KDE helper'});
+});
+
 test('stop cancels a pending reconnect', () => {
     const {sync, ports, timers} = setup();
     sync.start();

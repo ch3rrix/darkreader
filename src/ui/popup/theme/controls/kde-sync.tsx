@@ -23,7 +23,8 @@ export function KdeLocked(props: {locked: boolean}, ...children: Malevic.Child[]
     if (!props.locked) {
         return <Array>{children}</Array>;
     }
-    return <div class="kde-locked" title="Follows the KDE color scheme">{children}</div>;
+    // inert also blocks keyboard focus, which pointer-events alone does not.
+    return <div class="kde-locked" inert title="Follows the KDE color scheme">{children}</div>;
 }
 
 export default function KdeSync(props: {enabled: boolean; status: KdeSyncStatus; onChange: (enabled: boolean) => void}) {

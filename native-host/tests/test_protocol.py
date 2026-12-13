@@ -88,6 +88,35 @@ class WatcherTests(unittest.TestCase):
         self.assertIsNone(w.poll())
         self.assertEqual(w.poll()["type"], "colors")
 
+    def test_repeated_read_error_reports_error(self):
+        self.write(DARK)
+
+        def broken(paths):
+            raise PermissionError(13, "Permission denied", self.path)
+
+        w = Watcher([self.path], read=broken)
+        self.assertIsNone(w.poll())
+        msg = w.poll()
+        self.assertEqual(msg["type"], "error")
+        self.assertIn("Permission denied", msg["message"])
+        self.assertTrue(msg["message"].startswith("cannot read kdeglobals: "))
+        self.assertIsNone(w.poll())
+
+    def test_recovers_after_reported_read_error(self):
+        self.write(DARK)
+        state = {"broken": True}
+
+        def flaky(paths):
+            if state["broken"]:
+                raise OSError("busy")
+            return load_kdeglobals(paths)
+
+        w = Watcher([self.path], read=flaky)
+        w.poll()
+        self.assertEqual(w.poll()["type"], "error")
+        state["broken"] = False
+        self.assertEqual(w.poll()["type"], "colors")
+
 
 if __name__ == "__main__":
     unittest.main()

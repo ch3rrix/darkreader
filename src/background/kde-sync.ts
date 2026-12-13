@@ -1,11 +1,12 @@
 import type {KdeHostMessage, KdeSyncStatus, Theme} from '../definitions';
-import {isThemePatchApplied, kdeColorsToTheme} from '../utils/kde-colors';
+import {isKdeColors, isThemePatchApplied, kdeColorsToTheme} from '../utils/kde-colors';
 
 export const KDE_HOST_NAME = 'org.darkreader_kde.host';
 export const KDE_RETRY_ALARM_NAME = 'kde-sync-retry';
 
 const RETRY_DELAYS_MS = [1000, 5000, 30000];
 const DISCONNECTED = 'KDE helper disconnected';
+const UNEXPECTED_MESSAGE = 'Unexpected message from the KDE helper';
 
 export interface KdeSyncDeps {
     connect(): chrome.runtime.Port;
@@ -26,7 +27,7 @@ export class KdeSync {
     private port: chrome.runtime.Port | null = null;
     private timer: unknown = null;
     private retries = 0;
-    private alarmOn = false;
+    private gotMessage = false;
     private status: KdeSyncStatus = {connected: false, error: null};
 
     constructor(deps: KdeSyncDeps) {
@@ -45,10 +46,8 @@ export class KdeSync {
     stop(): void {
         this.started = false;
         this.clearTimer();
-        if (this.alarmOn) {
-            this.alarmOn = false;
-            this.deps.setRetryAlarm(false);
-        }
+        // The alarm may come from an earlier service worker instance: always clear it.
+        this.deps.setRetryAlarm(false);
         if (this.port) {
             const port = this.port;
             this.port = null;
@@ -77,6 +76,7 @@ export class KdeSync {
             return;
         }
         this.port = port;
+        this.gotMessage = false;
         port.onMessage.addListener((message: KdeHostMessage) => {
             if (this.port === port) {
                 this.onMessage(message);
@@ -92,12 +92,17 @@ export class KdeSync {
 
     private onMessage(message: KdeHostMessage) {
         this.retries = 0;
-        if (this.alarmOn) {
-            this.alarmOn = false;
+        if (!this.gotMessage) {
+            // Connected for real: drop the safety-net alarm, whoever set it.
+            this.gotMessage = true;
             this.deps.setRetryAlarm(false);
         }
-        if (message.type === 'error') {
+        if (message && message.type === 'error' && typeof message.message === 'string') {
             this.setStatus({connected: true, error: message.message});
+            return;
+        }
+        if (!message || message.type !== 'colors' || !isKdeColors(message.colors)) {
+            this.setStatus({connected: true, error: UNEXPECTED_MESSAGE});
             return;
         }
         this.setStatus({connected: true, error: null});
@@ -112,15 +117,19 @@ export class KdeSync {
         if (!this.started) {
             return;
         }
+        // A service worker without an open port may be stopped before a short
+        // timer fires, so the alarm is the safety net from the first failure on.
+        if (this.retries === 0) {
+            this.deps.setRetryAlarm(true);
+        }
         if (this.retries < RETRY_DELAYS_MS.length) {
             const delay = RETRY_DELAYS_MS[this.retries++];
             this.timer = this.deps.setTimer(() => {
                 this.timer = null;
                 this.retry();
             }, delay);
-        } else if (!this.alarmOn) {
-            this.alarmOn = true;
-            this.deps.setRetryAlarm(true);
+        } else {
+            this.retries++;
         }
     }
 
