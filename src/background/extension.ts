@@ -19,6 +19,7 @@ import {isURLInList, getURLHostOrProtocol, isURLEnabled, isPDF} from '../utils/u
 import ConfigManager from './config-manager';
 import DevTools from './devtools';
 import IconManager from './icon-manager';
+import {KdeSync, KDE_HOST_NAME, KDE_RETRY_ALARM_NAME} from './kde-sync';
 import type {ExtensionAdapter} from './messenger';
 import Messenger from './messenger';
 import Newsmaker from './newsmaker';
@@ -62,6 +63,17 @@ export class Extension {
 
     private static readonly AUTOMATION_ALARM_NAME = 'auto-time-alarm';
     private static readonly WAKEUP_ALARM_NAME = 'wakeup-alarm';
+
+    private static kdeSync = new KdeSync({
+        connect: () => chrome.runtime.connectNative(KDE_HOST_NAME),
+        getLastError: () => chrome.runtime.lastError?.message,
+        getTheme: () => UserStorage.settings.theme,
+        applyTheme: (patch) => Extension.setTheme(patch),
+        onStatusChange: () => Extension.reportChanges(),
+        setTimer: (fn, ms) => setTimeout(fn, ms),
+        clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+        setRetryAlarm: (on) => on ? chrome.alarms.create(KDE_RETRY_ALARM_NAME, {periodInMinutes: 5}) : chrome.alarms.clear(KDE_RETRY_ALARM_NAME),
+    });
     private static readonly LOCAL_STORAGE_KEY = 'Extension-state';
 
     // Store system color theme
@@ -137,6 +149,11 @@ export class Extension {
     }
 
     private static alarmListener = async (alarm: chrome.alarms.Alarm): Promise<void> => {
+        if (alarm.name === KDE_RETRY_ALARM_NAME) {
+            await Extension.waitUntilReady();
+            Extension.kdeSync.retry();
+            return;
+        }
         if (
             alarm.name === Extension.AUTOMATION_ALARM_NAME || (
                 alarm.name === Extension.WAKEUP_ALARM_NAME &&
@@ -262,6 +279,9 @@ export class Extension {
         }
         if (UserStorage.settings.syncSitesFixes) {
             await ConfigManager.load({local: false});
+        }
+        if (__CHROMIUM_MV3__ && UserStorage.settings.kdeSync) {
+            Extension.kdeSync.start();
         }
         Extension.updateAutoState();
         Extension.runWakeDetector();
@@ -431,7 +451,7 @@ export class Extension {
             forcedScheme: Extension.autoState === 'scheme-dark' ? 'dark' : Extension.autoState === 'scheme-light' ? 'light' : null,
             activeTab,
             uiHighlights,
-            kde: {connected: false, error: null},
+            kde: Extension.kdeSync.getStatus(),
         };
     }
 
@@ -558,6 +578,9 @@ export class Extension {
             } else {
                 resetWindowTheme();
             }
+        }
+        if (__CHROMIUM_MV3__ && prev.kdeSync !== UserStorage.settings.kdeSync) {
+            UserStorage.settings.kdeSync ? Extension.kdeSync.start() : Extension.kdeSync.stop();
         }
         if (prev.fetchNews !== UserStorage.settings.fetchNews) {
             UserStorage.settings.fetchNews ? Newsmaker.subscribe() : Newsmaker.unSubscribe();
