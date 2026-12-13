@@ -1,5 +1,6 @@
 {
     "manifest_version": 3,
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnBUy8CwFQd0+SsDLdU902Nl33F820/SRM2A34FS/BWZHMVGcTuDC3aPYqOGkin4VILimTDOlYctHkNKOAM5X5CZVzoVIR8flXrdS+lDHk//5MTHB4xMyyc9KlHrvOOqWtzLYcNNnsNT95NG5ktnNmZgvSpjqapjMZgPVjOebD527spsft5mtzRpW1BK7FVcp3L+P+PaBRkSpmRnyuxIc1U2z1O2kpNbINVnaBEL+OdKCfU3yiGjcXVPq/cld0x2vqide1xEhLpKf87y3Lxqr4xqwjmaQy1tkuCW9x4UZtinfPWz3qPb3bpi8puLYXvL+ZOeIhZyRsVwupeEVo4p/vQIDAQAB",
     "minimum_chrome_version": "106.0.0.0",
     "action": {
         "default_title": "Dark Reader",
@@ -60,6 +61,7 @@
     "permissions": [
         "alarms",
         "fontSettings",
+        "nativeMessaging",
         "scripting",
         "storage"
     ],
